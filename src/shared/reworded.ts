@@ -25,7 +25,7 @@ export function similarQuestions(f: Field, store: Learned, max = 8): Saved[] {
 const has = (re: RegExp) => (s: string) => re.test(norm(s));
 const SIGNS = [/\b(not|without|never|except|unable|don t|isn t|aren t|haven t)\b/, /\b(previous\w*|past|former\w*|ever|before)\b/, /\b(future|will you|going forward)\b/, /\b(minimum|least|lowest)\b/, /\b(maximum|most|highest)\b/, /\b(per month|monthly)\b/, /\b(per year|annual\w*|yearly)\b/].map(has);
 /** Names inside a sentence, such as a company or a tool. A label In Title Case has none that can be told apart. */
-function names(s: string): string[] {
+export function names(s: string): string[] {
   const rest = s.trim().split(/\s+/).slice(1).filter((w) => /\p{L}/u.test(w));
   const capital = rest.filter((w) => /^\p{Lu}/u.test(w) && !/^I\b/.test(w));
   return capital.length > rest.length / 2 && rest.length > 1 ? [] : capital.map((w) => norm(w)).sort();

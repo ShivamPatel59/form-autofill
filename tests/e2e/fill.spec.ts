@@ -221,7 +221,7 @@ test('AI matching: fills unusual fields, sends no personal data, and asks nothin
   // Wrong picks by the model are refused in code.
   for (const id of ['use', 'py', 'why', 'pay', 'visa', 'eeo']) { expect(await v(id), id).toBe(''); expect(await color(page, `#${id}`), id).toBe('orange'); }
   await expect(page.locator('#consent')).not.toBeChecked();
-  await expect(panel(page)).toContainText('4 of these were matched by AI');
+  await expect(panel(page)).toContainText('3 of these were matched by AI');
 
   expect(seen).toHaveLength(1);
   expect(seen[0]!.body.model).toBe('openai/gpt-oss-20b');
@@ -246,6 +246,7 @@ test('AI matching: what I type meanwhile wins, and Undo cancels it', async ({ co
   let release = () => {};
   const page = await open(context, options, 'unusual.html', UNUSUAL);
   await context.route('https://api.groq.com/**', async (route) => {
+    if (route.request().postDataJSON().response_format.json_schema.name === 'deductions') return route.fulfill({ json: { choices: [{ finish_reason: 'stop', message: { content: '{"fields":[]}' } }] } });
     await new Promise<void>((r) => { release = r; });
     await route.fulfill({ json: { choices: [{ finish_reason: 'stop', message: { content: eager(route.request().postDataJSON()) } }] } });
   });
@@ -328,7 +329,7 @@ test('written answers: blue, within limits, from my facts only', async ({ contex
   await expect(page.locator('#k8s')).toHaveValue(''); // both drafts claimed something I never did
   await expect(page.locator('#fail')).toHaveValue('');
   expect(await Promise.all(['#fn', '#why', '#proud', '#k8s', '#fail', '#other'].map((s) => color(page, s)))).toEqual(['green', 'blue', 'blue', 'orange', 'orange', 'orange']);
-  await expect(panel(page)).toContainText('2 written by AI, please check');
+  await expect(panel(page)).toContainText('2 answered by AI, please check');
   await expect(panel(page)).toContainText("doesn't have enough for AI to answer 2 questions");
 
   const writing = seen.filter((s) => s.body.response_format.json_schema.name === 'answer');
@@ -354,6 +355,7 @@ test('written answers: my typing is never interrupted or replaced, and Undo stop
   let writes = 0;
   await context.route('https://api.groq.com/**', async (route) => {
     const body = route.request().postDataJSON();
+    if (body.response_format.json_schema.name === 'deductions') return route.fulfill({ json: { choices: [{ finish_reason: 'stop', message: { content: '{"fields":[]}' } }] } });
     if (body.response_format.json_schema.name === 'answer') { writes++; await new Promise((r) => setTimeout(r, 700)); }
     await route.fulfill({ json: { choices: [{ finish_reason: 'stop', message: { content: reply(body) } }] } });
   });
@@ -376,14 +378,14 @@ test('written answers: my typing is never interrupted or replaced, and Undo stop
 test('written answers: the off switch, and a used-up limit', async ({ context, options }) => {
   await withKey(options);
   await options.getByRole('tab', { name: 'Settings' }).click();
-  await options.getByLabel('Write answers to open questions with AI').uncheck();
+  await options.getByLabel('Answer questions with AI, using my work history').uncheck();
   const seen = await mockGroq(context, [writer(DRAFTS()), { status: 429, headers: { 'retry-after': '3600' } }]);
   const page = await openApply(context, options);
   await press(options, page, 'popup-fill');
   await done(page);
   expect(seen).toHaveLength(1); // matching only
   expect(await color(page, '#why')).toBe('orange');
-  await options.getByLabel('Write answers to open questions with AI').check();
+  await options.getByLabel('Answer questions with AI, using my work history').check();
   await press(options, page, 'popup-fill');
   await expect(panel(page)).toContainText("Some answers weren't written. You have reached Groq's free limit.");
   expect(seen).toHaveLength(2); // stopped at the first refusal

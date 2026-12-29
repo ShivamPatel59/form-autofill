@@ -1,8 +1,10 @@
 import { countriesIn, countryCode } from './countries';
-import { datePart, formatDate } from './dates';
+import { datePart, formatDate, parseDate } from './dates';
+import { degreeLevel } from './options';
 import type { Action, Field } from './fields';
 import { isSensitive } from './policy';
 import type { Profile } from './profile';
+import { candidates } from './field-type';
 import { norm, normLabel } from './text';
 
 // Rules match the WHOLE label, give or take filler words. "GitHub URL" matches; "Do you have experience with GitHub?" doesn't.
@@ -56,6 +58,8 @@ function authorization(c: Ctx, pick: (a: Profile['authorization'][number]) => st
 }
 
 const ADDRESS = new Set(['addressLine1', 'addressLine2', 'location', 'city', 'state', 'postalCode', 'country']);
+
+const BASED_IN = /^(?:are|do) you (?:currently |presently )?(?:based|located|living|live|reside|residing)(?: out)? (?:of|in)(?: the)? /;
 
 const RULES: Rule[] = [
   { key: 'rowLocation', row: true, match: whole('(?:job |work |company )?location'), when: inWork, get: (c) => c.p.work[c.row]?.location ?? null },
@@ -111,6 +115,15 @@ const RULES: Rule[] = [
   { key: 'graduationDate', match: whole('(?:expected |anticipated )?graduation (?:date|year)|year of graduation|(?:date|year) graduated'), get: ({ p, f, label }) => {
     const value = p.education[0]?.endDate;
     return !value ? null : /\byear\b/.test(label) || f.inputType === 'number' ? datePart(value, 'year') : formatDate(value, f.inputType, f.placeholder);
+  } },
+  // "Based in Germany?" but not "based in Berlin, Germany?": only a bare country can be compared with my own.
+  { key: 'basedIn', match: BASED_IN, when: (c) => !!countryCode(c.label.replace(BASED_IN, '').trim()), get: (c) => { const mine = countryCode(c.p.address.country); return mine ? (countryCode(c.label.replace(BASED_IN, '').trim()) === mine ? 'Yes' : 'No') : null; } },
+  { key: 'highestDegree', match: /^(?:what is )?(?:your |the )?highest (?:level of |completed )?(?:education|degree|qualification)(?: level)?(?: (?:you have )?(?:completed|obtained|attained|achieved|earned|received))?$|^(?:level of education|education level)(?: completed)?$/, get: ({ p }) => {
+    const order = ['associate', 'bachelor', 'master', 'mba', 'doctor'];
+    const today = new Date();
+    // A degree I'm still studying for doesn't count yet.
+    const finished = p.education.filter((e) => { const d = parseDate(e.endDate); return degreeLevel(e.degree) && d && (d.y < today.getFullYear() || (d.y === today.getFullYear() && (d.m ?? 12) <= today.getMonth() + 1)); });
+    return finished.sort((a, b) => order.indexOf(degreeLevel(b.degree)!) - order.indexOf(degreeLevel(a.degree)!))[0]?.degree ?? null;
   } },
   // Names only: a level like "fluent" would claim more than a list of languages says.
   { key: 'languages', match: whole('languages?(?: skills?)?(?: spoken| known)?|(?:which|what) languages do you (?:speak|know)'), get: ({ p, label }) => (/\b(fluent\w*|native|proficien\w+|advanced|business|professional)\b/.test(label) ? null : p.languages.map((l) => l.name)) },
@@ -177,7 +190,7 @@ function answer(rule: Rule, c: Ctx): Action {
     values = values.length ? [values.join(', ')] : [];
   }
   if (!values.length) return needs(isSensitive(c.f.label) ? 'Only you can answer this.' : 'Not in your profile.');
-  if (c.f.maxlength && values[0]!.length > c.f.maxlength) return needs('Your saved value is too long for this field.');
+  if ((kind === 'text' || kind === 'textarea') && !values.some((v) => fits(v, c.f))) return needs("Your saved value is too long or the wrong type for this field.");
   return { id, do: 'fill', values, source: 'profile', ...(location && { location }) };
 }
 
@@ -212,13 +225,8 @@ export function answerWith(key: string, fields: Field[], f: Field, p: Profile): 
   return rule && c ? answer(rule, c) : { id: f.id, do: 'needs-you', reason: 'Not in your profile.' };
 }
 
-/** Whether a value suits a number, link or email box. */
-export function fits(value: string, f: Field): boolean {
-  if (f.inputType === 'number') return /^\d+(\.\d+)?$/.test(value);
-  if (f.inputType === 'url') return /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(value);
-  if (f.inputType === 'email') return /^\S+@\S+\.\S+$/.test(value);
-  return true;
-}
+/** Whether a value is the right kind of data for a box. */
+export const fits = (value: string, f: Field): boolean => candidates(value, f).length > 0;
 
 export const ruleKeyOf = (f: Field): string | undefined => findRule({ f, label: normLabel(f.label) } as Ctx)?.key;
 

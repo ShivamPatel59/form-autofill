@@ -44,6 +44,8 @@ export type FromContent =
   | { type: 'map-fields'; runId: string; fields: Field[] }
   /** All fields on the page, and which of them are still open. */
   | { type: 'match-rest'; runId: string; fields: Field[]; open: string[] }
+  /** Required fields left open, now with the choices their menus offer. */
+  | { type: 'deduce'; runId: string; fields: Field[]; open: string[] }
   | { type: 'write-answer'; runId: string; field: Field }
   | { type: 'learn'; stage: 'draft' | 'leave' | 'submit'; seen: Observation[]; site: string; company: string; role: string }
   | { type: 'get-resume'; runId: string }
@@ -53,7 +55,8 @@ export type FromContent =
   | { type: 'report'; runId: string; report: FrameReport }
   | { type: 'panel-next' } | { type: 'panel-undo' } | { type: 'panel-fill-anyway' } | { type: 'panel-letter' };
 export type MapReply = Action[] | null;
-export type MatchReply = { actions: Action[]; write: string[]; note: string | null } | null;
+export type MatchReply = { actions: Action[]; write: string[]; deduce: string[]; note: string | null } | null;
+export type DeduceReply = { actions: Action[]; error?: string } | null;
 export interface RowCounts { work: number; education: number }
 export type WriteReply = { answer: string | null; error?: string } | null;
 /** No reply at all means the page has changed since. */

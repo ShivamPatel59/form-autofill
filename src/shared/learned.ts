@@ -106,7 +106,7 @@ export function answerFrom(store: Learned, key: string, f: Field, a: Action): Ac
     if (!date) return a;
     list = [date];
   }
-  if (TEXT.has(f.kind) && (!fits(list[0]!, f) || (f.maxlength && list[0]!.length > f.maxlength))) return a;
+  if (TEXT.has(f.kind) && !fits(list[0]!, f)) return a;
   const [city, ...wider] = list[0]!.split(',').map((x) => x.trim());
   return { id: f.id, do: 'fill', values: list, source: 'learned', ...(a.do === 'fill' && a.location && f.kind === 'combobox' && { location: { city: city!, wider } }) };
 }

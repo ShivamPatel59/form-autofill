@@ -26,9 +26,11 @@ export { expect } from '@playwright/test';
 
 export type Answer = string | ((body: any) => string) | { status: number; headers?: Record<string, string> };
 /** Fake Groq API. Returns the requests it saw; `answers` are the successive replies. */
-export async function mockGroq(context: BrowserContext, answers: Answer[]) {
+export async function mockGroq(context: BrowserContext, answers: Answer[], deductions?: true) {
   const seen: { headers: Record<string, string>; body: any }[] = [];
   await context.route('https://api.groq.com/**', async (route) => {
+    // Tests that aren't about required fields needn't care that they are asked about.
+    if (deductions === undefined && route.request().postDataJSON()?.response_format?.json_schema?.name === 'deductions') return route.fulfill({ json: { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: '{"fields":[]}' } }] } });
     seen.push({ headers: await route.request().allHeaders(), body: route.request().postDataJSON() });
     const next = answers[Math.min(seen.length, answers.length) - 1]!;
     const answer = typeof next === 'function' ? next(route.request().postDataJSON()) : next;

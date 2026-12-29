@@ -48,5 +48,9 @@
 - **Cover letters are drafted only when I ask**, on a separate extension page, never during Fill. The page I'm applying on can't read the draft before I attach it. A draft with facts that aren't in my profile is refused, like any other AI answer.
 - **The PDF is written by hand** (`letter-pdf.ts`) with the standard Helvetica font, to avoid a library and font files. The cost: Latin letters only.
 - **Attaching needs the same Fill run.** If the form was refilled, undone or left since, it refuses rather than risk the wrong form.
+- **Required fields worked out by AI:** the model proposes an answer and quotes its proof; code (`deduce.ts`) accepts it only if the quote is in my facts. A missing fact is unknown, so "No" is always left to me. Years are calculated in code, never by the model.
+- **Only required fields** are worked out this way, to save the free limit. If a form marks nothing as required, all are.
+- **Menus are opened to read their choices** only for required questions that may be asked, then closed again.
+- **Value types** (`field-type.ts`): the browser itself judges pattern, minimum and maximum, on a detached copy of the box, so a wrong value never appears on the page.
 - **Fixtures:** Lever and Ashby are trimmed captures of public forms. Greenhouse is rebuilt with the real `react-select`, because its behaviour matters more than its markup.
 - **`npm audit` warnings** come from CRXJS's HTML parser. It runs only at build time on this project's own HTML and isn't in `dist`.

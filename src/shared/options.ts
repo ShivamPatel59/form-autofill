@@ -6,10 +6,10 @@ const SAME = [['male', 'man'], ['female', 'woman'], ['remote', 'fully remote'], 
 
 // "B.Tech" is a bachelor's degree, so it may answer a list of degree levels.
 const LEVELS: [string, RegExp][] = [
-  ['associate', /^associate/], ['bachelor', /^(bachelor|b ?tech|b ?e|b ?sc|b ?s|b ?a|b ?com|bca|bba|undergraduate)\b/],
-  ['master', /^(master|m ?tech|m ?e|m ?sc|m ?s|m ?a|m ?com|mca)\b/], ['mba', /^(mba|master of business)\b/], ['doctor', /^(ph ?d|doctor)/],
+  ['associate', /^associate/], ['bachelor', /^(bachelors?|b ?tech|b ?e|b ?sc|b ?s|b ?a|b ?com|bca|bba|undergraduate)\b/],
+  ['master', /^(masters?|m ?tech|m ?e|m ?sc|m ?s|m ?a|m ?com|mca)\b/], ['mba', /^(mba|master of business)\b/], ['doctor', /^(ph ?d|doctor)/],
 ];
-const degreeLevel = (s: string) => LEVELS.findLast(([, re]) => re.test(norm(s)))?.[0];
+export const degreeLevel = (s: string) => LEVELS.findLast(([, re]) => re.test(norm(s)))?.[0];
 
 function rangeContains(option: string, n: number): boolean {
   const t = option.toLowerCase().replace(/[–—]/g, '-');

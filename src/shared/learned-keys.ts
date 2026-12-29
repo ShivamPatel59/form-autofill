@@ -20,7 +20,7 @@ const VAGUE = /^(yes|no|others?|please (specify|explain|describe|elaborate|selec
 const WORK_RIGHTS = /\b(authori[sz]\w*|sponsor\w*|visa|right to work|eligible to work|work permit|citizen\w*)\b/;
 
 // Here the exact wording matters: the currency, the unit, or the country asked about.
-const BY_WORDING = new Set(['currentSalary', 'expectedSalary', 'noticePeriod', 'years', 'authorized', 'sponsorship', 'authorizedWithoutSponsorship']);
+const BY_WORDING = new Set(['currentSalary', 'expectedSalary', 'noticePeriod', 'years', 'authorized', 'sponsorship', 'authorizedWithoutSponsorship', 'basedIn']);
 
 /**
  * Two fields with the same key ask the same thing. Questions the rules know are the same however they are worded, so

@@ -1,7 +1,7 @@
 import type { Field, Kind } from '../shared/fields';
 import { isAutofillTool, isHoneypotLabel, isNeverField } from '../shared/policy';
 import { isPlaceholder } from '../shared/text';
-import { commonAncestor, enclosingGroup, groupLabel, isVisible, labelOf, queryAll, textOf } from './dom';
+import { commonAncestor, enclosingGroup, groupLabel, hasStar, isVisible, labelOf, queryAll, textOf } from './dom';
 
 export interface Found {
   field: Field;
@@ -88,8 +88,8 @@ export function scan(): Found[] {
       field: {
         id: idOf(el), kind, label: label.slice(0, 1000), options: extra.options ?? [],
         required: own.some((o) => (o as HTMLInputElement).required || o.getAttribute('aria-required') === 'true')
-          || own[0]!.closest('[role=group],[role=radiogroup]')?.getAttribute('aria-required') === 'true',
-        ...(input.maxLength > 0 && { maxlength: input.maxLength }),
+          || own[0]!.closest('[role=group],[role=radiogroup]')?.getAttribute('aria-required') === 'true' || hasStar(own),
+        ...(input.maxLength > 0 && { maxlength: input.maxLength }), ...(input.minLength > 0 && { minlength: input.minLength }), ...(el.inputMode && { inputMode: el.inputMode }),
         section: sectionOf(el), group: enclosingGroup(el), inputType, autocomplete, placeholder: input.placeholder ?? '',
       },
     });

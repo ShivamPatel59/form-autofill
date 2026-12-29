@@ -1,5 +1,6 @@
 import type { Action } from '../shared/fields';
 import { chooseLocation, chooseMany, chooseOption } from '../shared/options';
+import { candidates } from '../shared/field-type';
 import { isPlaceholder, norm } from '../shared/text';
 import { isVisible, roots, textOf } from './dom';
 import { comboBox, comboText, isDatePart, isPicked, searchPicker, locationResults, valueOf, type Found } from './scanner';
@@ -115,6 +116,35 @@ async function pickFromCombobox(el: HTMLElement, a: Fill): Promise<boolean> {
   return !!shown;
 }
 
+/** Asks the browser itself, on a loose copy of the box, whether type, pattern, minimum, maximum and step allow a value. */
+function allows(el: HTMLElement, value: string): boolean {
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return true;
+  const copy = el.cloneNode() as HTMLInputElement;
+  copy.value = value;
+  return copy.value.replace(/\r/g, '') === value.replace(/\r/g, '') && copy.validity.valid;
+}
+
+/** Opens a menu to read its choices, then closes it. Empty if it only offers something after a search. */
+export async function readChoices(f: Found): Promise<string[]> {
+  const { el } = f;
+  if (locationResults(el) || searchPicker(el)) return [];
+  const typingIn = document.activeElement;
+  const already = new Set(roots().flatMap((r) => [...r.querySelectorAll('[role=option]')]).filter(isVisible));
+  const input = (el.matches('input') ? el : el.querySelector('input')) ?? el;
+  try {
+    (input as HTMLElement).focus({ preventScroll: true });
+    click(comboBox(el));
+    await until(() => openOptions(el, already).length, 400);
+    const texts = openOptions(el, already).map(optionText).filter((t) => t && !isPlaceholder(t));
+    if (texts.length) {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await sleep(30);
+      if (el.matches('button') && openOptions(el, already).length) click(el);
+    }
+    return texts.length <= 60 ? texts : [];
+  } catch { return []; } finally { leave(input as HTMLElement); giveBackFocus(typingIn, el); }
+}
+
 /** Sets the box one below the wanted number, then presses the up arrow, which is what Workday listens to. */
 async function stepTo(el: HTMLInputElement, values: string[]): Promise<boolean> {
   const n = Number(values.find((v) => /^\d+$/.test(v)));
@@ -152,10 +182,14 @@ async function attemptFill(f: Found, a: Fill): Promise<boolean> {
   const { el, field } = f;
   switch (field.kind) {
     case 'text': case 'textarea': case 'richtext': {
-      const value = a.values[0]!;
       if (isDatePart(el)) return stepTo(el as HTMLInputElement, a.values);
+      const value = a.values.flatMap((v) => candidates(v, field)).find((v) => allows(el, v));
+      if (!value) throw new Error('no value of the right type');
+      const complained = () => el.getAttribute('aria-invalid') === 'true';
+      const before = complained();
       typeText(el, value);
       await sleep(30);
+      if (!before && complained() && !(await until(() => !complained(), 300))) return false; // the site's own check refuses it
       const now = valueOf(f);
       // Phone and similar boxes reformat what is typed; the same characters still count as kept.
       return norm(now) === norm(value) || (now !== '' && norm(now).replaceAll(' ', '') === norm(value).replaceAll(' ', ''));
@@ -181,6 +215,15 @@ async function attemptFill(f: Found, a: Fill): Promise<boolean> {
       const hits = chooseMany(field.options, a.values);
       hits.forEach((i) => pickOne(f, i));
       return hits.length > 0 && !!(await until(() => hits.every((i) => isPicked(f.choices[i]!)), 500));
+    }
+    case 'multiselect': {
+      const hits = chooseMany(field.options, a.values);
+      const { options } = el as HTMLSelectElement;
+      hits.forEach((i) => { options[i]!.selected = true; });
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      changed(el);
+      await sleep(30);
+      return hits.length > 0 && hits.every((i) => options[i]!.selected);
     }
     case 'combobox': return pickFromCombobox(el, a);
     default: return false;
@@ -238,7 +281,11 @@ export async function restore(f: Found, before: string): Promise<boolean> {
     return !name ? false : !isAttached(f, name);
   }
   try {
-    if (field.kind === 'select') {
+    if (field.kind === 'multiselect') {
+      const kept = before.split(', ');
+      for (const o of (el as HTMLSelectElement).options) o.selected = kept.includes(o.text.trim());
+      changed(el);
+    } else if (field.kind === 'select') {
       const select = el as HTMLSelectElement;
       const i = before ? field.options.indexOf(before) : Math.max(0, [...select.options].findIndex((o) => !o.value));
       select.selectedIndex = i;

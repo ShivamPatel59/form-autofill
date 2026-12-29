@@ -2,7 +2,7 @@
 
 A Chrome extension that fills job applications from my own profile and past answers, using a free AI model on Groq for what it can't map. It never submits anything.
 
-**Status:** version 1.1. Standard fields are filled by fixed rules, your resume is attached, AI matches unusual questions to your profile, and AI writes answers to open questions. It learns from what you type and correct. Workday support is basic and has only been tested on an imitation page, not a real Workday form.
+**Status:** version 1.2. Standard fields are filled by fixed rules, your resume is attached, AI matches unusual questions to your profile, and AI writes answers to open questions. It learns from what you type and correct. Workday support is basic and has only been tested on an imitation page, not a real Workday form.
 
 ## Install
 
@@ -46,6 +46,17 @@ To share nothing with Groq, skip step 1 and type your profile, or import one on 
 - If the page shows a CAPTCHA or a sign-in form, filling stops and says so. **Fill the other fields** continues without touching the CAPTCHA or password.
 - Work authorization and sponsorship are filled only when the question names one country that is in your profile.
 
+## Required fields
+
+After the fixed rules and AI matching, AI looks at the required fields that are still empty and answers those your work history, education, skills or languages settle. They are outlined in blue; check them.
+
+- **Proof needed:** each answer must be backed by words in your profile, checked by the extension itself. It never answers "No", never picks a skill level your profile doesn't state, and never ticks a tool you haven't listed.
+- **Years with a tool** are calculated on your computer from the dates of jobs whose title or description names it, rounded down. That assumes you used it for the whole job, so correct it if not.
+- **Still yours:** work authorization, visa, salary, notice period, age, equal opportunity, consent boxes, and what you're willing to do or prefer, unless they are in your profile or you answered them before.
+- **The right kind of value:** before typing, each value is checked against the box: number, date, email, link, phone, length, minimum, maximum and pattern. It is rewritten to fit where that is safe, such as "24,00,000" to 2400000, and otherwise the field is left for you.
+
+To get more fields filled, name your tools in your job descriptions and skills, and complete your profile.
+
 ## Cover letters
 
 When a form has an empty cover letter upload, the panel shows **Draft a cover letter** after you press Fill. It opens a page beside the form with an AI draft based only on your profile and the job description.
@@ -87,7 +98,7 @@ Three things are sent to Groq, and only to Groq:
 
 **1. Questions the rules don't recognise, when you press Fill.** Groq gets the question, its options, the headings around it, and the names of your profile fields. It never gets the values: it answers "this is the GitHub link", and the extension looks the link up on your computer. Questions about salary, work authorization, notice period, health, gender and similar are recognised by keywords and not sent. To spot reworded questions, up to 30 of your saved questions with similar words go along, without your answers and without the sensitive ones. This is one request per form, remembered until you close Chrome. Without a Groq key, this step is skipped.
 
-**2. For each open question the AI answers:** the question, the job's title, company and description, and from your profile: summary, total years, work history, projects, education, skills, languages and certifications. Emails, phone numbers, LinkedIn and GitHub profile links and ID numbers inside those texts are removed first. Up to 3 of your own past long answers go along as style examples, cleaned the same way. Your name, contact details, address, salary, work authorization and equal opportunity answers are not included. A cover letter you ask for is sent the same way; your name, contact details, greeting and signature are added on your computer. Turn this off in Settings with **Write answers to open questions with AI**.
+**2. For each question the AI answers:** the question and its choices, the job's title, company and description, and from your profile: summary, total years, work history, projects, education, skills, languages and certifications. Emails, phone numbers, LinkedIn and GitHub profile links and ID numbers inside those texts are removed first. Up to 3 of your own past long answers go along as style examples, cleaned the same way. Your name, contact details, address, salary, work authorization and equal opportunity answers are not included. A cover letter you ask for is sent the same way; your name, contact details, greeting and signature are added on your computer. Turn this off in Settings with **Answer questions with AI, using my work history**.
 
 **3. Your resume's text, when you fill your profile from it.** That happens only when you click the button on the Profile tab. The PDF is read on your computer. Your email, phone, LinkedIn, GitHub, and ID numbers that look like a PAN, Aadhaar, SSN or passport number are taken out first. That matching is pattern-based, so an unusual format could be missed. GitHub and LinkedIn usernames inside project links are swapped for placeholders and put back afterwards on your computer. Your name, address and other profile links, such as LeetCode, may still be in the text.
 

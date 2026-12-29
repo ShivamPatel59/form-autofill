@@ -8,6 +8,9 @@ export interface Field {
   options: string[];
   required: boolean;
   maxlength?: number;
+  minlength?: number;
+  /** Which keyboard the box asks for on a phone, such as "numeric". */
+  inputMode?: string;
   /** Nearest heading above the field. */
   section: string;
   /** Legend or label of the group the field sits in. */

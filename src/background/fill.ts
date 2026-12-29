@@ -1,9 +1,11 @@
-import { summaryKey, type FrameReport, type FromContent, type FromPopup, type MapReply, type MatchReply, type ResumeReply, type RowCounts, type Summary, type ToContent, type WriteReply } from '../shared/fill-messages';
+import { summaryKey, type FrameReport, type DeduceReply, type FromContent, type FromPopup, type MapReply, type MatchReply, type ResumeReply, type RowCounts, type Summary, type ToContent, type WriteReply } from '../shared/fill-messages';
 import { loadResume } from '../shared/resume-store';
 import { mapFields } from '../shared/rules';
 import { styleExamples, withLearned } from '../shared/learned';
-import { loadLearned, loadProfile, loadSettings } from '../shared/storage';
+import { loadApiKey, loadLearned, loadProfile, loadSettings } from '../shared/storage';
 import type { Job } from '../content/job';
+import { worthAsking } from '../shared/ai-match';
+import { deduce } from './deduce';
 import { explain } from './groq';
 import { openLetter } from './letter';
 import { letterKey, letterTextKey } from '../shared/letter';
@@ -103,7 +105,7 @@ export function summarize(runId: string, frames: FrameReport[], undone: boolean)
   };
 }
 
-export async function handleContent(msg: FromContent, tabId: number, frameId: number): Promise<MapReply | MatchReply | ResumeReply | WriteReply | RowCounts | boolean | void> {
+export async function handleContent(msg: FromContent, tabId: number, frameId: number): Promise<MapReply | MatchReply | DeduceReply | ResumeReply | WriteReply | RowCounts | boolean | void> {
   // Profile values and the resume go out only during a fill I started in this tab.
   const current = async (runId: string) => { const s = await getState(tabId); return !!s && !s.undone && s.runId === runId; };
   switch (msg.type) {
@@ -111,7 +113,19 @@ export async function handleContent(msg: FromContent, tabId: number, frameId: nu
     case 'match-rest': {
       if (!(await current(msg.runId))) return null;
       const matched = await matchFields(msg.fields, msg.open);
-      return (await current(msg.runId)) ? matched : null; // undone or restarted meanwhile
+      if (!(await current(msg.runId))) return null; // undone or restarted meanwhile
+      const [settings, profile, key] = await Promise.all([loadSettings(), loadProfile(), loadApiKey()]);
+      const settled = new Set([...matched.actions.map((a) => a.id), ...matched.write]);
+      const left = new Set(msg.open.filter((id) => !settled.has(id)));
+      return { ...matched, deduce: settings.writeAnswers && key ? worthAsking(msg.fields, left, profile) : [] };
+    }
+    case 'deduce': {
+      const [settings, profile] = await Promise.all([loadSettings(), loadProfile()]);
+      if (!settings.writeAnswers || !(await current(msg.runId))) return null;
+      try {
+        const actions = await deduce(msg.fields, msg.open, profile, settings.writingModel);
+        return (await current(msg.runId)) ? { actions } : null;
+      } catch (e) { return { actions: [], error: explain(e) }; }
     }
     case 'learn': return observed(tabId, msg, () => jobFor(tabId, frameId));
     case 'write-answer': {

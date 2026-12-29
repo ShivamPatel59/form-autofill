@@ -53,7 +53,8 @@ export interface Matched { actions: Action[]; /** Ids of open questions to write
 /** At most one request per form. Any problem leaves the fields to the user, with a note saying why. */
 export async function matchFields(fields: Field[], open: string[]): Promise<Matched> {
   const [profile, settings, apiKey, learned] = await Promise.all([loadProfile(), loadSettings(), loadApiKey(), loadLearned()]);
-  const left = fieldsForAi(fields, new Set(open), profile);
+  // Required ones first, in case there are too many.
+  const left = fieldsForAi(fields, new Set(open), profile).sort((a, b) => Number(b.required) - Number(a.required));
   if (!left.length) return { actions: [], write: [], note: null };
   if (!apiKey) return { actions: [], write: [], note: 'Add a Groq key in options to match more fields.' };
 

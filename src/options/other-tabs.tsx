@@ -64,8 +64,8 @@ export function SettingsTab() {
       <section aria-label="Behaviour">
         <h2>Behaviour</h2>
         <p class="muted">Learning always works on pages where you press Fill. The last setting also covers forms you fill by hand on Greenhouse, Lever, Ashby, Workday and similar sites.</p>
-        <label class="check"><input type="checkbox" checked={settings.writeAnswers} onChange={(e) => change({ writeAnswers: e.currentTarget.checked })} />Write answers to open questions with AI</label>
-        <p class="muted">For each one, Groq gets the question, the job description, and your summary, work history, projects, education, skills, languages and certifications, plus up to 3 of your own past long answers as style examples. Cover letters you ask for work the same way. It never gets your contact details, address, salary or equal opportunity answers.</p>
+        <label class="check"><input type="checkbox" checked={settings.writeAnswers} onChange={(e) => change({ writeAnswers: e.currentTarget.checked })} />Answer questions with AI, using my work history</label>
+        <p class="muted">This covers open questions, and required fields that follow from your profile, such as years with a tool. For these, Groq gets the question, the job description, and your summary, work history, projects, education, skills, languages and certifications, plus up to 3 of your own past long answers as style examples. Cover letters you ask for work the same way. It never gets your contact details, address, salary or equal opportunity answers.</p>
         <label class="check"><input type="checkbox" checked={settings.overwriteByDefault} onChange={(e) => change({ overwriteByDefault: e.currentTarget.checked })} />Overwrite fields that already have a value</label>
         <label class="check"><input type="checkbox" checked={settings.learnOnKnownSites} onChange={(e) => change({ learnOnKnownSites: e.currentTarget.checked })} />Learn from forms I fill by hand on known application sites</label>
       </section>

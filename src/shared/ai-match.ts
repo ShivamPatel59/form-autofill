@@ -74,6 +74,30 @@ export function fieldsForAi(fields: Field[], open: Set<string>, p: Profile): Fie
   return known >= 2 || fields.length >= 3 ? left : [];
 }
 
+/** Only I can say what I'm willing to do, prefer, or how good I am. A "not" in the question makes a yes too easy to get wrong. */
+const ONLY_ME = /\b(willing|available|availability|commut\w*|travel\w*|on ?call|shifts?|weekends?|overtime|on ?site|in office|hybrid|remote\w*|in person|prefer\w*|start|rate|rating|scale|how (?:well|strong|good|comfortable|confident)|not|without|never|except)\b/;
+
+/** Required fields still open whose answer may follow from my work history, education and skills, with my saved value if it didn't match. */
+export function deducible(fields: Field[], open: Set<string>, p: Profile): { field: Field; saved?: string }[] {
+  const actions = mapFields(fields, p);
+  const anyRequired = fields.some((f) => f.required); // some forms mark nothing at all
+  return fields.flatMap((f, i) => {
+    const a = actions[i]!;
+    const many = f.kind === 'checkgroup' || f.kind === 'multiselect';
+    const choice = !['text', 'textarea', 'richtext'].includes(f.kind);
+    if (!open.has(f.id) || (anyRequired && !f.required) || !(SENDABLE.has(f.kind) || many) || (choice && !f.options.length) || !cleanLabel(f.label)) return [];
+    if ([f.label, f.group].some(isSensitive) || f.options.some(isSensitiveOption) || isSensitiveSection(f.section) || someoneElse(f) || ONLY_ME.test(norm(f.label))) return [];
+    if (a.do === 'fill') return choice ? [{ field: f, saved: a.values[0]! }] : []; // I have an answer, but it matched no option
+    return a.do === 'needs-you' && (a.unknown || many) ? [{ field: f }] : [];
+  });
+}
+
+/** Same, by id, before the choices in pop-up menus are known. */
+export function worthAsking(fields: Field[], open: Set<string>, p: Profile): string[] {
+  if (!p.work.length && !p.education.length && !p.projects.length && !p.skills.length) return [];
+  return deducible(fields.map((f) => (f.kind === 'combobox' && !f.options.length ? { ...f, options: ['?'] } : f)), open, p).map((x) => x.field.id);
+}
+
 /** The AI's answer for a question that needs a few written sentences instead of a profile entry. */
 export const WRITE = 'write';
 export const canWrite = (f: Field): boolean => (f.kind === 'textarea' || f.kind === 'richtext' || (f.kind === 'text' && f.inputType === 'text'));

@@ -86,6 +86,39 @@ export function enclosingGroup(el: Element): string {
   return group ? (legend ? cleanLabel(legend.textContent ?? '') : byIds(group, group.getAttribute('aria-labelledby'))) : '';
 }
 
+const STAR = /[*✱]\s*$|^\s*[*✱]|\(\s*required\s*\)/i;
+const starred = (el: Element | null | undefined): boolean => !!el && (STAR.test((el.textContent ?? '').trim()) || [el, ...el.querySelectorAll('*')].some((x) => ['::before', '::after'].some((side) => /[*✱]/.test(getComputedStyle(x, side).content))));
+
+/** Many forms mark a required question only with a star next to its label. */
+export function hasStar(own: HTMLElement[]): boolean {
+  const first = own[0]!;
+  const root = first.getRootNode() as Document | ShadowRoot;
+  const named = (el: Element | null) => (el?.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean).map((id) => root.getElementById(id));
+  const single = own.length === 1;
+  const group = first.closest('fieldset,[role=radiogroup],[role=group]');
+  const groupIsOwn = !!group && !([...group.querySelectorAll(CONTROLS)].some((c) => !own.some((o) => o === c || o.contains(c) || c.contains(o)) && isVisible(c)));
+  const linked = [...(single ? [...((first as HTMLInputElement).labels ?? []), ...named(first)] : []), ...(groupIsOwn ? [group.querySelector(':scope > legend'), ...named(group)] : [])].filter(Boolean);
+  if (linked.length) {
+    // A label wrapped around its box: judge only the text before the box.
+    return linked.some((l) => (l!.contains(first) ? STAR.test(rawBefore(l!, first)) || [...l!.children].some((c) => !c.contains(first) && starred(c)) : starred(l)));
+  }
+  for (let box = first.parentElement, depth = 0; box && depth < 7 && !box.matches('form,body'); box = box.parentElement, depth++) {
+    if (!own.every((o) => box!.contains(o))) continue;
+    if ([...box.querySelectorAll(CONTROLS)].some((c) => !own.some((o) => o === c || o.contains(c) || c.contains(o)) && isVisible(c))) return false;
+    const label = [...box.querySelectorAll('legend,label')].find((l) => !own.some((o) => l.contains(o) || (l as HTMLLabelElement).control === o) && textOf(l));
+    if (label) return starred(label);
+    const text = rawBefore(box, first).trim();
+    if (text) return STAR.test(text);
+  }
+  return false;
+}
+function rawBefore(root: Element, end: Element): string {
+  const range = document.createRange();
+  range.setStart(root, 0);
+  range.setEndBefore(end);
+  return range.toString();
+}
+
 export const commonAncestor = (els: HTMLElement[]): HTMLElement => {
   let box = els[0]!.parentElement ?? els[0]!;
   while (!els.every((e) => box.contains(e)) && box.parentElement) box = box.parentElement;

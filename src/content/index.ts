@@ -1,9 +1,9 @@
 import type { Action } from '../shared/fields';
-import type { AttachReply, FrameReport, FromContent, MapReply, MatchReply, ResumeReply, RowCounts, ToContent, WriteReply } from '../shared/fill-messages';
+import type { AttachReply, DeduceReply, FrameReport, FromContent, MapReply, MatchReply, ResumeReply, RowCounts, ToContent, WriteReply } from '../shared/fill-messages';
 import { isApplySite } from '../shared/hosts';
 import { isCoverLetterLabel, isResumeLabel } from '../shared/policy';
 import { findJob, type Job } from './job';
-import { attach, fill, giveBackFocus, isAttached, restore } from './filler';
+import { attach, fill, giveBackFocus, isAttached, readChoices, restore } from './filler';
 import { createLearner } from './learner';
 import { Overlay } from './overlay';
 import { addRows, findAdders } from './rows';
@@ -170,9 +170,34 @@ function start() {
       if (cancelled()) return;
       note = reply?.note ?? null;
       for (const action of reply?.actions ?? []) { const e = waiting(action.id); if (e) await apply(e.found, action, e.before); }
-      if (!write.length) working = null;
+      if (!write.length && !reply?.deduce.length) working = null;
       await report();
     });
+
+    if (reply?.deduce.length && !cancelled()) {
+      working = 'Working out required answers with AI…';
+      await report();
+      const choices = new Map<string, string[]>();
+      for (const id of reply.deduce) {
+        const e = waiting(id);
+        if (e?.found.field.kind !== 'combobox') continue;
+        await pauseInTyping();
+        await exclusive(async () => { if (!cancelled() && waiting(id)) choices.set(id, await readChoices(e.found)); });
+      }
+      if (cancelled()) return;
+      const withChoices = fields.map((f) => (choices.has(f.id) ? { ...f, options: choices.get(f.id)! } : f));
+      const ids = reply.deduce.filter((id) => waiting(id));
+      const deduced = ids.length ? await send<DeduceReply>({ type: 'deduce', runId: forRun, fields: withChoices, open: ids }).catch(() => null) : null;
+      if (cancelled()) return;
+      if (deduced?.error) note ??= `Some required fields weren't worked out. ${deduced.error}`;
+      if (deduced?.actions.length) {
+        await pauseInTyping();
+        await exclusive(async () => {
+          if (cancelled()) return;
+          for (const action of deduced.actions) { const e = waiting(action.id); if (e) await apply(e.found, action, e.before, 'blue'); }
+        });
+      }
+    }
 
     let unanswered = 0;
     for (const [i, id] of write.entries()) {

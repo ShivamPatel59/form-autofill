@@ -117,7 +117,7 @@ export class Overlay {
     } else {
       line('green', `${s.green} filled from your profile and past answers`);
       if (s.matched) panel.append(el('p', 'note muted', `${s.matched} of these ${s.matched === 1 ? 'was' : 'were'} matched by AI (dashed outline). Check ${s.matched === 1 ? 'it' : 'them'}.`));
-      if (s.blue) line('blue', `${s.blue} written by AI, please check`);
+      if (s.blue) line('blue', `${s.blue} answered by AI, please check`);
       line('orange', `${s.orange} need${s.orange === 1 ? 's' : ''} you${s.orangeRequired ? ` (${s.orangeRequired} required)` : ''}`);
       if (s.kept) panel.append(el('p', 'note muted', `${s.kept} already had a value and ${s.kept === 1 ? 'was' : 'were'} left alone.`));
       if (s.wall) panel.append(el('p', 'note', s.wall));

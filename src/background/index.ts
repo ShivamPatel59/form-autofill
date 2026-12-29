@@ -33,7 +33,7 @@ function keepAwake() {
   return () => clearInterval(timer);
 }
 
-const CONTENT = new Set<string>(['map-fields', 'match-rest', 'write-answer', 'learn', 'get-resume', 'row-counts', 'may-learn', 'report', 'panel-next', 'panel-undo', 'panel-fill-anyway', 'panel-letter'] satisfies FromContent['type'][]);
+const CONTENT = new Set<string>(['map-fields', 'match-rest', 'deduce', 'write-answer', 'learn', 'get-resume', 'row-counts', 'may-learn', 'report', 'panel-next', 'panel-undo', 'panel-fill-anyway', 'panel-letter'] satisfies FromContent['type'][]);
 
 chrome.runtime.onMessage.addListener((msg: FromContent | FromPopup, sender, respond: (r: unknown) => void) => {
   if (sender.id !== chrome.runtime.id) return;
