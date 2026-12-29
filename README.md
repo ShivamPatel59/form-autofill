@@ -1,4 +1,4 @@
-# Job Autofill (personal)
+# Form Autofill (personal)
 
 A Chrome extension that fills job applications from my own profile and past answers, using a free AI model on Groq for what it can't map. It never submits anything.
 
