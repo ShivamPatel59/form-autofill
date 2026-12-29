@@ -1,0 +1,10 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.env*
+.DS_Store
+# personal data must never be committed
+*.pdf
+*.docx
+job-autofill-export*.json

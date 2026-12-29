@@ -1,0 +1,49 @@
+# Decisions
+
+- **Groq instead of Claude** (user's choice, for a free model). Plain `fetch`, no SDK.
+- **Default models:** `openai/gpt-oss-20b` for mapping, `openai/gpt-oss-120b` for resumes and writing. Each model has its own free allowance, so using two leaves more room.
+- **Strict JSON schema output**, checked again with zod and retried once if invalid. Strict mode needs every field present, so `""` means "absent".
+- **Answers are capped so input and output fit 8,000 tokens together.** Text that is too long fails with a message; it is never cut silently.
+- **Short rate limits are waited out** (up to 65 seconds, twice). Longer ones stop with a message.
+- **Resumes are read locally with pdf.js**, and contact details and ID numbers are removed before sending.
+- **Privacy limits for later milestones:** field mapping sends profile field names, not values. Sensitive answers never go to the AI. Written answers send work history, skills, projects and education but no contact details, and have an off switch.
+- **An Anthropic key saved by version 0.1.0 is deleted at startup**, so it can't be sent to Groq.
+- **Storage is limited to trusted contexts**, so content scripts can't read the API key or profile directly.
+- **Work authorization is per country.** One yes/no would answer US questions with an Indian status.
+- **Extra profile fields** beyond the spec: projects, date of birth, nationality, "how did you hear about us", other links.
+- **Merging never erases.** Resume and form-filler imports only fill gaps unless "Replace values I already have" is ticked (resume only), and conflicts are listed. An extension export replaces the whole draft.
+- **form-filler values without a matching field are listed**, not dropped silently. A work authorization there has no country, so it is listed, not imported.
+- **The content script does nothing until Fill is pressed**: no scanning, no page listeners. Pressing Fill also loads it into tabs that were open before the extension was.
+- **Rules must match the whole label**, not a word in it, so "Do you have experience with GitHub?" doesn't get a GitHub link. Unclear labels are left orange for the AI step.
+- **Dropdowns need one clear match.** Two possible options means orange. Partial dates are never completed with a guessed day, and salaries are never converted between currencies or periods.
+- **Single tick boxes are never ticked**, since they are usually consent or legal statements.
+- **Field ids are kept in memory**, not written onto the page as attributes, so the page can't see or break them.
+- **Clicks go through one guard** that refuses submit-like buttons and links, whatever the page looks like.
+- **CAPTCHA and sign-in pages stop the fill**, with a button to fill the other fields. Invisible CAPTCHAs, which Lever always loads, don't count.
+- **The AI only names a profile entry; code supplies the value.** So it can't invent an answer, and never sees one. Code then rejects known bad matches, such as total years of experience for "years of Python", or a link for a yes/no question.
+- **Sensitive entries aren't on the AI's list**, and questions that look sensitive (by label, options or heading) aren't sent.
+- **AI matches are green with a dashed outline**, because the value is mine but the match needs a check. Blue stays for text the AI writes.
+- **One AI request per form**, or two if an embedded frame holds a second form. Matches are remembered until Chrome closes. A frame with fewer than three fields and nothing recognisable is ignored.
+- **AI matching waits at most 15 seconds, twice, for a rate limit**, then leaves the fields orange with a note. Typing and Undo work meanwhile, and what I type wins.
+- **B.Tech counts as "Bachelor's Degree"** in a list of degree levels, and similar.
+- **Resume first, then the fields**, waiting up to 15 seconds for the upload, and checking once more a second later. "Autofill from resume" tools are ignored. Undo can't remove the file on sites that hide the upload box afterwards; the panel says so.
+- **The matching request also says which questions need writing**, so there is no extra request for that.
+- **Written answers are checked in code.** Names, tools and numbers must appear in my profile when a sentence says what I did, or at least in the question or job text otherwise. Links, placeholders and answers over the limit are rejected. One rewrite is allowed, then the question goes back to me. The check can't judge tone, or claims made in ordinary lowercase words, which is why blue means "read this".
+- **Answers are never cut to fit a limit**; too long means a rewrite.
+- **Job description:** the page's `JobPosting` data first, then its main text without forms and menus, up to 6,000 characters. If the address ends in `/apply` or `/application`, the page before it on the same site is read. It is remembered per tab, and reused only for the same job number.
+- **Undo, then Fill, writes new answers** rather than repeating the old ones.
+- **AI results wait for a pause in typing**, and the cursor goes back where it was.
+- **Learned keys:** a question the rules know is the same question however it is worded ("LinkedIn URL", "LinkedIn Profile"). Any other needs the same wording and sort of field. Salary, notice period and work authorization always go by wording, since currency, unit and country matter. Options aren't part of the key; an answer that isn't among the options is simply not filled. This replaces the planned "section in the key": job and education rows aren't learned at all, which removes the clash it was for.
+- **Two stages:** typing is a draft in session storage. Submitting saves, confirms and deletes; leaving or closing the page only saves what was typed. Only real key presses and clicks count, so values a site or resume reader puts in aren't learned.
+- **The same question twice on one page isn't learned**, as there is no telling which answer counts.
+- **Not learned although typed by me:** sponsorship or work authorization questions that don't name exactly one country, vague labels such as "Please specify", and dates such as 03/04/2027 that read differently per form.
+- **AI-written text I leave alone is remembered, but isn't a style example**, so the AI doesn't learn from itself.
+- **Importing merges learned answers**; the more recently used one wins.
+- **Reworded questions:** the AI only sees saved questions that share a word with the new one, and answers with a number. Code rejects pairs that differ in country, number, name, "not", past or future, or minimum and maximum. Sensitive questions are never matched this way.
+- **Learning without Fill** covers only the addresses applicants use, so not hire.lever.co or app.greenhouse.io.
+- **Adding rows:** only plain "Add" buttons under a job or education heading, at most 6 rows each. If a click doesn't produce a new row, it stops.
+- **A current job's end date** is skipped, not marked as needing me. "I currently work here" is the only single tick box that is ever ticked.
+- **My home address never fills a job or school entry.**
+- **Workday fixture is an imitation.** Real forms need an account, so it is rebuilt from what open-source projects describe (element names and behaviour only; no code copied).
+- **Fixtures:** Lever and Ashby are trimmed captures of public forms. Greenhouse is rebuilt with the real `react-select`, because its behaviour matters more than its markup.
+- **`npm audit` warnings** come from CRXJS's HTML parser. It runs only at build time on this project's own HTML and isn't in `dist`.

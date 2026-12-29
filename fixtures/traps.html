@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Traps fixture</title><style>.off { position: absolute; left: -9999px; } input { width: 220px; height: 22px; } * { outline-style: none !important; } div { border-color: red !important; }</style></head>
+<body>
+<nav><form role="search"><label>Name <input id="search"></label></form></nav>
+<form action="/sent">
+  <h2>Your details</h2>
+  <label for="fn">First name</label><input id="fn" value="Already here">
+  <label for="ln">Last name</label><input id="ln">
+  <label for="hp1">Email</label><input id="hp1" class="off">
+  <label for="hp2">Email</label><input id="hp2" tabindex="-1">
+  <div aria-hidden="true"><label for="hp3">Email</label><input id="hp3"></div>
+  <label for="hp4">Phone (leave this field blank)</label><input id="hp4">
+  <label for="hp5">Email</label><input id="hp5" style="opacity:0">
+  <label for="ssn">Social Security Number</label><input id="ssn">
+  <label for="aadhaar">Aadhaar number</label><input id="aadhaar">
+  <label for="short">GitHub</label><input id="short" maxlength="5">
+  <label for="gh_exp">Do you have experience with GitHub?</label><input id="gh_exp">
+  <label for="ref">Reference email</label><input id="ref">
+  <label for="dob">Date of birth</label><input id="dob" type="date">
+  <label for="start">Earliest start date</label><input id="start" placeholder="MM/DD/YYYY">
+  <label for="salary">Expected salary (USD)</label><input id="salary">
+  <label for="stubborn">City</label><input id="stubborn">
+  <label for="country">Country</label>
+  <select id="country"><option value="">Select...</option><option>Indonesia</option><option value="IN">India</option><option>British Indian Ocean Territory</option></select>
+  <fieldset><legend>Are you willing to relocate?</legend>
+    <label><input type="radio" name="reloc" value="1"> Yes</label><label><input type="radio" name="reloc" value="0"> No</label></fieldset>
+  <fieldset><legend>Gender</legend>
+    <label><input type="radio" name="g" value="f"> Female</label><label><input type="radio" name="g" value="m"> Male</label></fieldset>
+  <label><input type="checkbox" id="terms" required> I certify that everything above is true</label>
+  <label for="img">CV as an image</label><input id="img" type="file" accept="image/png">
+  <div id="shadow"></div>
+  <button>Submit application</button>
+</form>
+<script src="/guard.js"></script>
+<script>
+  const root = document.querySelector('#shadow').attachShadow({ mode: 'open' });
+  root.innerHTML = '<label for="li">LinkedIn URL</label><input id="li">';
+  const s = document.querySelector('#stubborn'); s.addEventListener('input', () => { s.value = ''; });
+</script>
+</body>
+</html>

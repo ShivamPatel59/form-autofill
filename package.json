@@ -1,0 +1,36 @@
+{
+  "name": "job-autofill",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:prompts": "vitest run --config vitest.prompts.config.ts",
+    "check": "npm run build && npm test && npm run test:e2e",
+    "demo": "vite --config fixtures/vite.config.ts --open /demo.html"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438",
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^3.0.0",
+    "@playwright/test": "^1.66.1",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "fake-indexeddb": "^6.2.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-select": "^5.10.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

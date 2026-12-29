@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- NOT a capture: Workday forms need an account. Rebuilt from the element names and behaviour that open-source projects describe:
+     formField-* wrappers, split dates that only react to arrow keys, search pickers with a pop-up elsewhere, and Add buttons. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Workday-like fixture</title>
+<style>[data-automation-id=dateInputWrapper] input { width: 50px; } ul, [data-associated-widget] { border: 1px solid; } .pick { min-width: 160px; }</style></head>
+<body>
+<h2>My Experience</h2>
+<div id="work" role="group"><h3>Work Experience</h3><div class="rows"></div><button type="button" data-automation-id="Add" class="add">Add</button></div>
+<div id="edu" role="group"><h3>Education</h3><div class="rows"></div><button type="button" data-automation-id="Add" class="add">Add</button></div>
+<div id="web" role="group"><h3>Websites</h3><button type="button" data-automation-id="Add" onclick="window.__web = true">Add</button></div>
+<h3>Resume/CV</h3>
+<div data-automation-id="formField-attachments"><div data-automation-id="file-upload-drop-zone"><label for="up">Upload a file (5MB max)</label><input id="up" type="file" data-automation-id="file-upload-input-ref"></div><div id="files"></div></div>
+<button type="button" data-automation-id="pageFooterNextButton">Save and Continue</button>
+<script src="/guard.js"></script>
+<script>
+let n = 0;
+const html = (s) => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstChild; };
+const text = (name, label) => `<div data-automation-id="formField-${name}"><label for="${name}${n}">${label}<abbr>*</abbr></label><input type="text" id="${name}${n}" data-automation-id="${name}"></div>`;
+const date = (name, label, parts) => `<div data-automation-id="formField-${name}"><fieldset><legend>${label}</legend><div data-automation-id="dateInputWrapper">${parts.map((p) => `<input type="text" role="spinbutton" aria-label="${p}" data-part="${p}" value="">`).join('/')}</div></fieldset></div>`;
+const picker = (name, label) => `<div data-automation-id="formField-${name}"><label for="${name}${n}">${label}</label><div data-automation-id="multiSelectContainer" id="${name}-c${n}"><ul data-automation-id="selectedItemList"></ul><input id="${name}${n}" placeholder="Search"></div></div>`;
+const wireDates = (row) => row.querySelectorAll('[data-part]').forEach((i) => {
+  let real = '';
+  i.addEventListener('input', () => { i.value = real; }); // typed text is thrown away
+  i.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp') { real = String((Number(i.value) || 0) + 1); i.value = real; } });
+});
+const wirePicker = (row, name, all) => {
+  const box = row.querySelector(`[id^="${name}-c"]`), input = box.querySelector('input');
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const q = input.value.toLowerCase();
+    setTimeout(() => {
+      document.querySelectorAll('[data-associated-widget]').forEach((p) => p.remove());
+      const pop = html(`<div data-associated-widget="${box.id}"></div>`);
+      for (const o of all.filter((x) => x.toLowerCase().includes(q))) {
+        const d = html(`<div data-automation-id="promptOption">${o}</div>`);
+        d.addEventListener('click', () => { box.querySelector('ul').innerHTML = `<li>${o}</li>`; input.value = ''; pop.remove(); });
+        pop.append(d);
+      }
+      document.body.append(pop);
+    }, 300);
+  });
+};
+const add = (id, make) => { const rows = document.querySelector(`#${id} .rows`); document.querySelector(`#${id} .add`).addEventListener('click', (e) => { e.target.textContent = 'Add Another'; setTimeout(() => { n++; rows.append(make(rows.childElementCount + 1)); }, 200); }); };
+add('work', (i) => {
+  const row = html(`<div><h4>Work Experience ${i}</h4>${text('jobTitle', 'Job Title')}${text('company', 'Company')}${text('location', 'Location')}
+    <div data-automation-id="formField-currentlyWorkHere"><input type="checkbox" id="cur${n}"><label for="cur${n}">I currently work here</label></div>
+    ${date('startDate', 'From', ['Month', 'Year'])}${date('endDate', 'To', ['Month', 'Year'])}
+    <div data-automation-id="formField-roleDescription"><label for="d${n}">Role Description</label><textarea id="d${n}"></textarea></div></div>`);
+  row.querySelector('[type=checkbox]').addEventListener('change', (e) => { const to = row.querySelector('[data-automation-id=formField-endDate]'); if (e.target.checked) to?.remove(); });
+  wireDates(row); return row;
+});
+add('edu', (i) => {
+  const row = html(`<div><h4>Education ${i}</h4>${picker('school', 'School or University')}
+    <div data-automation-id="formField-degree"><label for="deg${n}">Degree</label><button type="button" class="pick" id="deg${n}" aria-haspopup="listbox">Select One</button></div>
+    ${date('firstYear', 'From', ['Year'])}${date('lastYear', 'To (Actual or Expected)', ['Year'])}</div>`);
+  wireDates(row); wirePicker(row, 'school', ['State University', 'Ohio State University', 'Institute of Technology']);
+  const b = row.querySelector('.pick');
+  b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-controls');
+    if (open) { document.getElementById(open).remove(); b.removeAttribute('aria-controls'); return; }
+    const ul = html(`<ul role="listbox" id="list-${b.id}"></ul>`);
+    for (const o of ['Select One', "Bachelor's Degree", "Master's Degree"]) { const li = html(`<li role="option">${o}</li>`); li.addEventListener('click', () => { b.textContent = o; ul.remove(); b.removeAttribute('aria-controls'); }); ul.append(li); }
+    b.setAttribute('aria-controls', ul.id); document.body.append(ul);
+  });
+  return row;
+});
+document.querySelector('#up').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) setTimeout(() => { e.target.value = ''; document.querySelector('#files').innerHTML = `<div data-automation-id="file-upload-item">${f.name}</div>`; }, 300); });
+</script>
+</body>
+</html>
