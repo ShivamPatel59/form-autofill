@@ -4,6 +4,7 @@ import { loadSettings } from '../shared/storage';
 import { fillFromShortcut, forgetTab, handleContent, handlePopup } from './fill';
 import { keepDrafts } from './learning';
 import { explain, GroqError, listModels } from './groq';
+import { attachLetter, draftLetter, viewLetter } from './letter';
 import { parseResume } from './parse-resume';
 
 // Content scripts must never be able to read the API key or profile straight from storage.
@@ -13,6 +14,9 @@ void chrome.storage.local.remove('apiKey');
 
 const handlers: Handlers = {
   'parse-resume': ({ text }) => parseResume(text),
+  'letter-open': ({ tabId }) => viewLetter(tabId),
+  'letter-draft': ({ tabId }) => draftLetter(tabId),
+  'letter-attach': ({ tabId, name, base64 }) => attachLetter(tabId, name, base64),
   // Listing models uses no tokens, and checks the key and the model names together.
   'test-key': async () => {
     const [available, s] = await Promise.all([listModels(), loadSettings()]);
@@ -29,7 +33,7 @@ function keepAwake() {
   return () => clearInterval(timer);
 }
 
-const CONTENT = new Set<string>(['map-fields', 'match-rest', 'write-answer', 'learn', 'get-resume', 'row-counts', 'may-learn', 'report', 'panel-next', 'panel-undo', 'panel-fill-anyway'] satisfies FromContent['type'][]);
+const CONTENT = new Set<string>(['map-fields', 'match-rest', 'write-answer', 'learn', 'get-resume', 'row-counts', 'may-learn', 'report', 'panel-next', 'panel-undo', 'panel-fill-anyway', 'panel-letter'] satisfies FromContent['type'][]);
 
 chrome.runtime.onMessage.addListener((msg: FromContent | FromPopup, sender, respond: (r: unknown) => void) => {
   if (sender.id !== chrome.runtime.id) return;

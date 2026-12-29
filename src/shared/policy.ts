@@ -23,6 +23,11 @@ export const isResumeLabel = (label: string): boolean => {
   const l = norm(cleanLabel(label));
   return /\b(resume|cv|curriculum vitae)\b/.test(l) && !isAutofillTool(l) && !/\bcover letter\b/.test(l);
 };
+/** Uploads for a cover letter only. One that takes a resume as well is left to me. */
+export const isCoverLetterLabel = (label: string): boolean => {
+  const l = norm(cleanLabel(label));
+  return /\b(cover(ing)? letter|motivation(al)? letter|letter of motivation)\b/.test(l) && !/\b(resume|cv|curriculum vitae)\b/.test(l) && !isAutofillTool(l);
+};
 export const isAutofillTool = (label: string): boolean => /\b(auto ?fill|auto ?complete|parse|import)\b/.test(norm(label));
 /** Only a value I set myself may answer these. */
 export const isSensitive = (label: string): boolean => SENSITIVE.test(norm(label));

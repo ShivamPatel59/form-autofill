@@ -1,7 +1,7 @@
 import type { Action } from '../shared/fields';
-import type { FrameReport, FromContent, MapReply, MatchReply, ResumeReply, RowCounts, ToContent, WriteReply } from '../shared/fill-messages';
+import type { AttachReply, FrameReport, FromContent, MapReply, MatchReply, ResumeReply, RowCounts, ToContent, WriteReply } from '../shared/fill-messages';
 import { isApplySite } from '../shared/hosts';
-import { isResumeLabel } from '../shared/policy';
+import { isCoverLetterLabel, isResumeLabel } from '../shared/policy';
 import { findJob, type Job } from './job';
 import { attach, fill, giveBackFocus, isAttached, restore } from './filler';
 import { createLearner } from './learner';
@@ -32,12 +32,21 @@ function start() {
     // Looked up early: when I leave the page there is no time left for it.
     () => void findJob().then((j) => { job = j; }));
 
+  // Workday's upload box just says "Upload a file" under a "Resume/CV" heading.
+  const takes = (is: (label: string) => boolean) => (f: Found['field']) => f.kind === 'file' && (is(f.label) || (/^(upload|select|attach|choose|drop)\b/i.test(f.label) && is(f.section)));
+  const takesResume = takes(isResumeLabel);
+  const takesLetter = takes(isCoverLetterLabel);
+  const fileFrom = (name: string, type: string, base64: string) => new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], name, { type });
+
   const report = (busy = false, notUndone?: number) => {
     const body: FrameReport = {
-      green: 0, blue: 0, matched: 0, working, note, kept, wall, busy, orange: [], ...(notUndone !== undefined && { notUndone }),
+      green: 0, blue: 0, matched: 0, working, note, kept, letter: null, wall, busy, orange: [], ...(notUndone !== undefined && { notUndone }),
     };
     for (const { status, found, byAi } of entries.values()) {
-      if (status === 'orange') body.orange.push({ id: found.field.id, required: found.field.required });
+      if (status === 'orange') {
+        body.orange.push({ id: found.field.id, required: found.field.required });
+        if (takesLetter(found.field)) body.letter ??= found.field.id;
+      }
       else body[status]++;
       if (status === 'green' && byAi) body.matched++;
     }
@@ -58,16 +67,29 @@ function start() {
     put({ found: f, status: ok ? color : 'orange', before, after: valueOf(f), ...(ok && action.matchedByAi && { byAi: true }) });
   }
 
-  // Workday's upload box just says "Upload a file" under a "Resume/CV" heading.
-  const takesResume = (f: Found['field']) => isResumeLabel(f.label) || (/^(upload|select|attach|choose|drop)\b/i.test(f.label) && isResumeLabel(f.section));
+  /** The letter I approved on the letter page. Refused if the form was filled again, undone or replaced since. */
+  async function attachLetter(msg: Extract<ToContent, { type: 'attach-letter' }>): Promise<AttachReply> {
+    const e = msg.runId === runId ? entries.get(msg.id) : undefined;
+    if (e?.status !== 'orange') return null;
+    const now = scan();
+    const f = e.found.el.isConnected ? e.found : now.find((x) => takesLetter(x.field) && !valueOf(x)); // the page may have redrawn it
+    if (!f) return null;
+    if (valueOf(f)) return { error: 'The form already has a cover letter. Remove it there first.' };
+    const file = fileFrom(msg.name, 'application/pdf', msg.base64);
+    const ok = await attach(f, file, now);
+    if (f !== e.found) { entries.delete(msg.id); overlay.unmark(msg.id); }
+    put({ found: f, status: ok ? 'green' : 'orange', before: '', after: ok ? file.name : '' });
+    await report();
+    return ok ? {} : { error: "The form didn't take the PDF. Download it and attach it yourself." };
+  }
 
   /** Resume first: sites that read it fill other fields themselves, often wrongly, and those are corrected afterwards. */
   async function attachResume(found: Found[]): Promise<boolean> {
-    const uploads = found.filter((f) => f.field.kind === 'file' && takesResume(f.field) && !valueOf(f) && !entries.has(f.field.id));
+    const uploads = found.filter((f) => takesResume(f.field) && !valueOf(f) && !entries.has(f.field.id));
     if (!uploads.length) return false;
     const reply = await send<ResumeReply>({ type: 'get-resume', runId });
     if (!reply) return false;
-    const file = new File([Uint8Array.from(atob(reply.base64), (c) => c.charCodeAt(0))], reply.name, { type: reply.type });
+    const file = fileFrom(reply.name, reply.type, reply.base64);
     let any = false;
     for (const f of uploads) {
       const ok = await attach(f, file, found);
@@ -231,6 +253,11 @@ function start() {
   chrome.runtime.onMessage.addListener((msg: ToContent, sender, respond) => {
     if (sender.id !== chrome.runtime.id || sender.tab) return;
     if (msg.type === 'get-job') { findJob().then(respond, () => respond(null)); return true; }
+    if (msg.type === 'attach-letter') {
+      let reply: AttachReply = null;
+      void exclusive(async () => { reply = await attachLetter(msg); }).then(() => respond(reply));
+      return true;
+    }
     if (msg.type === 'ping') respond(runId);
     else if (msg.type === 'fill') {
       if (!listening) {

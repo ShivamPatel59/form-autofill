@@ -1,7 +1,11 @@
+import type { LetterView } from './letter';
 import type { AiResume } from './resume-schema';
 
 interface Api {
   'parse-resume': { in: { text: string }; out: AiResume };
+  'letter-open': { in: { tabId: number }; out: LetterView };
+  'letter-draft': { in: { tabId: number }; out: { text: string | null } };
+  'letter-attach': { in: { tabId: number; name: string; base64: string }; out: object };
   'test-key': { in: object; out: { models: string[] } };
 }
 type Kind = keyof Api;

@@ -5,6 +5,8 @@ import { styleExamples, withLearned } from '../shared/learned';
 import { loadLearned, loadProfile, loadSettings } from '../shared/storage';
 import type { Job } from '../content/job';
 import { explain } from './groq';
+import { openLetter } from './letter';
+import { letterKey, letterTextKey } from '../shared/letter';
 import { observed } from './learning';
 import { matchFields } from './match-fields';
 import { writeAnswer } from './write-answer';
@@ -15,7 +17,7 @@ interface TabState { runId: string; overwrite: boolean; frames: Record<number, F
 const stateKey = (tabId: number) => `tab:${tabId}`;
 const getState = async (tabId: number): Promise<TabState | undefined> => (await chrome.storage.session.get(stateKey(tabId)))[stateKey(tabId)] as TabState | undefined;
 const setState = (tabId: number, s: TabState) => chrome.storage.session.set({ [stateKey(tabId)]: s });
-export const forgetTab = (tabId: number) => chrome.storage.session.remove([stateKey(tabId), summaryKey(tabId), jobKey(tabId)]);
+export const forgetTab = (tabId: number) => chrome.storage.session.remove([stateKey(tabId), summaryKey(tabId), jobKey(tabId), letterKey(tabId), letterTextKey(tabId)]);
 
 const jobKey = (tabId: number) => `job:${tabId}`;
 
@@ -97,7 +99,7 @@ export function summarize(runId: string, frames: FrameReport[], undone: boolean)
   return {
     runId, green: sum((f) => f.green), matched: sum((f) => f.matched), working: frames.find((f) => f.working)?.working ?? null, note: frames.find((f) => f.note)?.note ?? null, blue: sum((f) => f.blue), kept: sum((f) => f.kept),
     orange: sum((f) => f.orange.length), orangeRequired: sum((f) => f.orange.filter((o) => o.required).length),
-    wall: frames.find((f) => f.wall)?.wall ?? null, busy: frames.some((f) => f.busy), undone, notUndone: sum((f) => f.notUndone ?? 0),
+    wall: frames.find((f) => f.wall)?.wall ?? null, busy: frames.some((f) => f.busy), undone, letter: frames.some((f) => f.letter), notUndone: sum((f) => f.notUndone ?? 0),
   };
 }
 
@@ -153,6 +155,13 @@ export async function handleContent(msg: FromContent, tabId: number, frameId: nu
         await setState(tabId, { ...state, cursor: next });
         await toTab(tabId, { type: 'focus-field', id: ordered[next]!.id }, ordered[next]!.frame);
       });
+    case 'panel-letter': {
+      const state = await getState(tabId);
+      const [frame, report] = Object.entries(state?.frames ?? {}).find(([, r]) => r.letter) ?? [];
+      if (!state || state.undone || !report) return;
+      await openLetter(await chrome.tabs.get(tabId), { runId: state.runId, frameId: Number(frame), fieldId: report.letter! }, await jobFor(tabId, Number(frame)));
+      return;
+    }
     case 'panel-undo': return startUndo(tabId);
     case 'panel-fill-anyway': return startFill(tabId, (await getState(tabId))?.overwrite ?? false, true);
   }

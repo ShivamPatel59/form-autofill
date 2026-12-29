@@ -2,7 +2,7 @@
 
 A Chrome extension that fills job applications from my own profile and past answers, using a free AI model on Groq for what it can't map. It never submits anything.
 
-**Status:** version 1.0, all 6 milestones built. Standard fields are filled by fixed rules, your resume is attached, AI matches unusual questions to your profile, and AI writes answers to open questions. It learns from what you type and correct. Workday support is basic and has only been tested on an imitation page, not a real Workday form.
+**Status:** version 1.1. Standard fields are filled by fixed rules, your resume is attached, AI matches unusual questions to your profile, and AI writes answers to open questions. It learns from what you type and correct. Workday support is basic and has only been tested on an imitation page, not a real Workday form.
 
 ## Install
 
@@ -46,6 +46,16 @@ To share nothing with Groq, skip step 1 and type your profile, or import one on 
 - If the page shows a CAPTCHA or a sign-in form, filling stops and says so. **Fill the other fields** continues without touching the CAPTCHA or password.
 - Work authorization and sponsorship are filled only when the question names one country that is in your profile.
 
+## Cover letters
+
+When a form has an empty cover letter upload, the panel shows **Draft a cover letter** after you press Fill. It opens a page beside the form with an AI draft based only on your profile and the job description.
+
+1. Read and edit the letter. It goes out under your name.
+2. Click **Attach to the form**, or **Download PDF** to keep a copy.
+3. Check the form and submit it yourself.
+
+Your text is kept until you close the form's tab or Chrome. The PDF uses one simple font for Latin letters: emoji and scripts such as Devanagari can't be shown, and the page tells you if there are any. Uploads that ask for a resume and cover letter in one file, or don't accept PDFs, are left to you.
+
 ## Workday and repeating sections
 
 - **Workday:** sign in yourself, then press Fill on each step. The extension never presses "Save and Continue".
@@ -77,7 +87,7 @@ Three things are sent to Groq, and only to Groq:
 
 **1. Questions the rules don't recognise, when you press Fill.** Groq gets the question, its options, the headings around it, and the names of your profile fields. It never gets the values: it answers "this is the GitHub link", and the extension looks the link up on your computer. Questions about salary, work authorization, notice period, health, gender and similar are recognised by keywords and not sent. To spot reworded questions, up to 30 of your saved questions with similar words go along, without your answers and without the sensitive ones. This is one request per form, remembered until you close Chrome. Without a Groq key, this step is skipped.
 
-**2. For each open question the AI answers:** the question, the job's title, company and description, and from your profile: summary, total years, work history, projects, education, skills, languages and certifications. Emails, phone numbers, LinkedIn and GitHub profile links and ID numbers inside those texts are removed first. Up to 3 of your own past long answers go along as style examples, cleaned the same way. Your name, contact details, address, salary, work authorization and equal opportunity answers are not included. Turn this off in Settings with **Write answers to open questions with AI**.
+**2. For each open question the AI answers:** the question, the job's title, company and description, and from your profile: summary, total years, work history, projects, education, skills, languages and certifications. Emails, phone numbers, LinkedIn and GitHub profile links and ID numbers inside those texts are removed first. Up to 3 of your own past long answers go along as style examples, cleaned the same way. Your name, contact details, address, salary, work authorization and equal opportunity answers are not included. A cover letter you ask for is sent the same way; your name, contact details, greeting and signature are added on your computer. Turn this off in Settings with **Write answers to open questions with AI**.
 
 **3. Your resume's text, when you fill your profile from it.** That happens only when you click the button on the Profile tab. The PDF is read on your computer. Your email, phone, LinkedIn, GitHub, and ID numbers that look like a PAN, Aadhaar, SSN or passport number are taken out first. That matching is pattern-based, so an unusual format could be missed. GitHub and LinkedIn usernames inside project links are swapped for placeholders and put back afterwards on your computer. Your name, address and other profile links, such as LeetCode, may still be in the text.
 

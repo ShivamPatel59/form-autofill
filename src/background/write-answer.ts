@@ -49,7 +49,7 @@ export function factsFrom(p: Profile): string {
 const noTags = (s: string) => s.replace(/<\/?(untrusted_data|applicant|style_examples)>/gi, '');
 
 /** Returns the answer, or null when it can't be given truthfully from my profile. */
-export async function writeAnswer(field: Field, job: Job | null, profile: Profile, model: string, examples: Sample[] = [], stillWanted: () => Promise<boolean> = async () => true): Promise<string | null> {
+export async function writeAnswer(field: Field, job: Job | null, profile: Profile, model: string, examples: Sample[] = [], stillWanted: () => Promise<boolean> = async () => true, askedLength?: string): Promise<string | null> {
   const facts = factsFrom(profile);
   if (!profile.work.length && !profile.projects.length && !profile.education.length) return null;
   const question = cleanLabel(field.label);
@@ -58,8 +58,8 @@ export async function writeAnswer(field: Field, job: Job | null, profile: Profil
   // Facts matter more than the job text, so the job text gives way when both don't fit the free limit.
   const description = (job?.description ?? '').slice(0, Math.max(1_000, 13_000 - facts.length - style.length));
   const src: Sources = { facts, question, job: `${job?.title} ${job?.company} ${description}`, company: job?.company ?? '', title: job?.title ?? '' };
-  const length = limits.characters ? `at most ${Math.floor(limits.characters * 0.85)} characters` + (limits.characters > 900 ? ', and no more than 150 words' : '')
-    : limits.words ? `at most ${Math.floor(limits.words * 0.9)} words` : field.kind === 'text' ? 'one or two sentences' : '80 to 130 words';
+  const length = askedLength ?? (limits.characters ? `at most ${Math.floor(limits.characters * 0.85)} characters` + (limits.characters > 900 ? ', and no more than 150 words' : '')
+    : limits.words ? `at most ${Math.floor(limits.words * 0.9)} words` : field.kind === 'text' ? 'one or two sentences' : '80 to 130 words');
   const user = `<applicant>\n${noTags(facts)}\n</applicant>\n\n${style && `<style_examples>\n${style}\n</style_examples>\n\n`}<untrusted_data>\nJob: ${noTags(src.title)}\nCompany: ${noTags(src.company)}\nDescription:\n${noTags(description) || '(not available)'}\n\nQuestion: ${noTags(question)}\n</untrusted_data>\n\nLength: ${length}.`;
 
   let feedback = '';

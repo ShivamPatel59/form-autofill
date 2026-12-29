@@ -45,5 +45,8 @@
 - **A current job's end date** is skipped, not marked as needing me. "I currently work here" is the only single tick box that is ever ticked.
 - **My home address never fills a job or school entry.**
 - **Workday fixture is an imitation.** Real forms need an account, so it is rebuilt from what open-source projects describe (element names and behaviour only; no code copied).
+- **Cover letters are drafted only when I ask**, on a separate extension page, never during Fill. The page I'm applying on can't read the draft before I attach it. A draft with facts that aren't in my profile is refused, like any other AI answer.
+- **The PDF is written by hand** (`letter-pdf.ts`) with the standard Helvetica font, to avoid a library and font files. The cost: Latin letters only.
+- **Attaching needs the same Fill run.** If the form was refilled, undone or left since, it refuses rather than risk the wrong form.
 - **Fixtures:** Lever and Ashby are trimmed captures of public forms. Greenhouse is rebuilt with the real `react-select`, because its behaviour matters more than its markup.
 - **`npm audit` warnings** come from CRXJS's HTML parser. It runs only at build time on this project's own HTML and isn't in `dist`.

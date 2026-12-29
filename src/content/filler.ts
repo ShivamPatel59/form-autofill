@@ -192,14 +192,16 @@ const accepts = (input: HTMLInputElement, file: File) => {
   return !allowed.length || allowed.some((x) => (x.startsWith('.') ? file.name.toLowerCase().endsWith(x) : x === '*/*' || x === file.type || (x.endsWith('/*') && file.type.startsWith(x.slice(0, -1)))));
 };
 const uploading = (area: HTMLElement) => /\b(analy[sz]ing|uploading|parsing|processing)\b/i.test(textOf(area)) || [...area.querySelectorAll('[role=progressbar],progress')].some(isVisible);
-const uploadArea = new WeakMap<Element, HTMLElement>();
+/** Where a file's name should show up, and how often its start was there already, such as from my resume next to it. */
+const uploadArea = new WeakMap<Element, { area: HTMLElement; before: number }>();
+// Long names are often shortened on screen, so the start is enough.
+const mentions = (area: HTMLElement, name: string) => (area.textContent ?? '').split(name.replace(/\.\w+$/, '').slice(0, 12)).length - 1;
 
 /** Sites often empty or remove the input once they have the file, and show its name instead. */
 export const isAttached = (f: Found, name: string): boolean => {
-  const area = uploadArea.get(f.el);
+  const { area, before = 0 } = uploadArea.get(f.el) ?? {};
   if (f.el.isConnected && (f.el as HTMLInputElement).files?.[0]?.name === name) return true;
-  // Long names are often shortened on screen, so the start is enough.
-  return !!area?.isConnected && !uploading(area) && !!area.textContent?.includes(name.replace(/\.\w+$/, '').slice(0, 12));
+  return !!area?.isConnected && !uploading(area) && mentions(area, name) > before;
 };
 
 /** Attaches the file and gives the site time to read it, since many then fill other fields from it. */
@@ -207,7 +209,7 @@ export async function attach(f: Found, file: File, everyField: Found[]): Promise
   const input = f.el as HTMLInputElement;
   if (!accepts(input, file)) return false;
   const area = f.box.closest<HTMLElement>('[data-automation-id^="formField-"]') ?? f.box.parentElement ?? f.box;
-  uploadArea.set(input, area);
+  uploadArea.set(input, { area, before: mentions(area, file.name) });
   const data = new DataTransfer();
   data.items.add(file);
   input.files = data.files;

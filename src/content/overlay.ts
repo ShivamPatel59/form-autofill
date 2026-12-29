@@ -30,7 +30,7 @@ export class Overlay {
   private panel: HTMLElement | null = null;
   private timer = 0;
 
-  constructor(private onPanel: (action: 'next' | 'undo' | 'fill-anyway') => void) {
+  constructor(private onPanel: (action: 'next' | 'undo' | 'fill-anyway' | 'letter') => void) {
     this.host.setAttribute('data-job-autofill', '');
     this.host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647';
     const style = document.createElement('style');
@@ -122,6 +122,7 @@ export class Overlay {
       if (s.kept) panel.append(el('p', 'note muted', `${s.kept} already had a value and ${s.kept === 1 ? 'was' : 'were'} left alone.`));
       if (s.wall) panel.append(el('p', 'note', s.wall));
       if (s.orange) actions.append(button('Next field that needs you', () => this.onPanel('next')));
+      if (s.letter) actions.append(button('Draft a cover letter', () => this.onPanel('letter')));
       if (s.green + s.blue) actions.append(button('Undo fill', () => this.onPanel('undo')));
       if (s.note) panel.append(el('p', 'note muted', s.note));
       panel.append(el('p', 'note', s.working ?? 'Review everything, then submit it yourself.'));
